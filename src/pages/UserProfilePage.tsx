@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
@@ -14,6 +15,8 @@ import {
   Crown,
   Sparkles,
   TrendingUp,
+  History,
+  ChevronRight,
 } from 'lucide-react';
 import { useAppStore } from '../store';
 import { ChartCard } from '../components/ChartCard';
@@ -46,9 +49,11 @@ const allAchievements = [
 ];
 
 export default function UserProfilePage() {
+  const navigate = useNavigate();
   const user = useAppStore((state) => state.user);
   const charts = useAppStore((state) => state.charts);
   const favorites = useAppStore((state) => state.favorites);
+  const gameHistory = useAppStore((state) => state.gameHistory);
   const [activeTab, setActiveTab] = useState<TabType>('charts');
 
   const myCharts = charts.filter((c) => c.userId === user?.id);
@@ -67,6 +72,13 @@ export default function UserProfilePage() {
     { label: '总得分', value: '8.6M', icon: Star, color: 'text-electric-purple' },
     { label: '最擅长难度', value: '困难', icon: Target, color: 'text-neon-pink', customBadge: true },
   ];
+  const historyEntry = {
+    label: '游戏历史',
+    value: `${gameHistory.length}局`,
+    icon: History,
+    color: 'text-neon-green',
+    isLink: true,
+  };
 
   if (!user) {
     return (
@@ -182,7 +194,7 @@ export default function UserProfilePage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
+          className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4"
         >
           {stats.map((stat, index) => {
             const Icon = stat.icon;
@@ -207,6 +219,39 @@ export default function UserProfilePage() {
               </motion.div>
             );
           })}
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="mb-8"
+        >
+          <motion.button
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            whileHover={{ scale: 1.01, y: -2 }}
+            whileTap={{ scale: 0.99 }}
+            onClick={() => {
+              triggerVibration(20);
+              navigate('/user/history');
+            }}
+            className="w-full glass-card p-5 flex items-center gap-5 group cursor-pointer border-l-4 border-neon-green hover:bg-white/[0.03] transition-all"
+          >
+            <div className="shrink-0 w-14 h-14 rounded-xl bg-gradient-to-br from-neon-green/20 to-neon-cyan/20 flex items-center justify-center group-hover:shadow-neon-green transition-all">
+              <History className={cn('w-7 h-7', historyEntry.color)} />
+            </div>
+            <div className="flex-1 text-left">
+              <div className={cn('text-2xl font-display font-bold mb-0.5', historyEntry.color)}>
+                {historyEntry.value}
+              </div>
+              <div className="text-sm text-moon-dim">{historyEntry.label} · 逐局复盘你的每一次演奏</div>
+            </div>
+            <div className="shrink-0 flex items-center gap-2 text-moon-dim group-hover:text-neon-green transition-all">
+              <span className="font-display text-sm hidden sm:inline">查看详情</span>
+              <ChevronRight className="w-5 h-5" />
+            </div>
+          </motion.button>
         </motion.div>
 
         <motion.div

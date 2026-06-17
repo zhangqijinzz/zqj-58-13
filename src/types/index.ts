@@ -103,6 +103,35 @@ export interface GameScore {
   playedAt: Date;
 }
 
+export interface HitCountDetail {
+  perfect: number;
+  great: number;
+  good: number;
+  miss: number;
+}
+
+export interface LevelSnapshot {
+  title: string;
+  artist: string;
+  coverImage: string;
+  difficulty: Difficulty;
+  genre: Genre;
+}
+
+export interface GameHistoryRecord {
+  id: string;
+  userId: string;
+  levelId: string;
+  levelSnapshot: LevelSnapshot;
+  isLevelDeleted: boolean;
+  score: number;
+  accuracy: number;
+  maxCombo: number;
+  rank: Rank;
+  hitCount: HitCountDetail;
+  playedAt: Date;
+}
+
 export interface Chart {
   id: string;
   title: string;

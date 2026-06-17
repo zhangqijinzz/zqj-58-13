@@ -1,4 +1,4 @@
-import type { User, Song, Level, Chart, MVWork, VibrationSequence, VisualChart } from '../types';
+import type { User, Song, Level, Chart, MVWork, VibrationSequence, VisualChart, GameHistoryRecord, Rank } from '../types';
 
 export const mockUser: User = {
   id: 'user-001',
@@ -307,3 +307,152 @@ export const mockMVWorks: MVWork[] = [
     createdAt: new Date('2024-06-11'),
   },
 ];
+
+const deletedLevels = [
+  {
+    title: '深海旋律',
+    artist: 'Ocean Echo',
+    coverImage: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=deep%20ocean%20whale%20bioluminescent%20underwater%20blue%20ethereal&image_size=square',
+    difficulty: 'hard' as const,
+    genre: 'electronic' as const,
+  },
+  {
+    title: '极光传说',
+    artist: 'Northern Lights',
+    coverImage: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=aurora%20borealis%20legend%20fantasy%20green%20purple%20night%20sky&image_size=square',
+    difficulty: 'expert' as const,
+    genre: 'classical' as const,
+  },
+  {
+    title: '落日余晖',
+    artist: 'Sunset Band',
+    coverImage: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=sunset%20golden%20hour%20warm%20orange%20pink%20sky%20peaceful&image_size=square',
+    difficulty: 'easy' as const,
+    genre: 'pop' as const,
+  },
+];
+
+const generateRank = (accuracy: number): Rank => {
+  if (accuracy >= 95) return 'S';
+  if (accuracy >= 90) return 'A';
+  if (accuracy >= 80) return 'B';
+  if (accuracy >= 70) return 'C';
+  return 'D';
+};
+
+const generateHitCount = (difficulty: string) => {
+  const baseNotes = {
+    easy: 200 + Math.floor(Math.random() * 100),
+    normal: 350 + Math.floor(Math.random() * 150),
+    hard: 500 + Math.floor(Math.random() * 200),
+    expert: 700 + Math.floor(Math.random() * 300),
+  };
+  const total = baseNotes[difficulty as keyof typeof baseNotes] || 400;
+
+  const performanceRand = Math.random();
+  let perfectRate: number, greatRate: number, goodRate: number, missRate: number;
+
+  if (performanceRand < 0.2) {
+    perfectRate = 0.75 + Math.random() * 0.2;
+    greatRate = Math.random() * 0.15;
+    goodRate = Math.random() * 0.05;
+    missRate = 1 - perfectRate - greatRate - goodRate;
+  } else if (performanceRand < 0.5) {
+    perfectRate = 0.4 + Math.random() * 0.3;
+    greatRate = 0.2 + Math.random() * 0.25;
+    goodRate = 0.05 + Math.random() * 0.15;
+    missRate = 1 - perfectRate - greatRate - goodRate;
+  } else if (performanceRand < 0.8) {
+    perfectRate = 0.2 + Math.random() * 0.25;
+    greatRate = 0.25 + Math.random() * 0.2;
+    goodRate = 0.15 + Math.random() * 0.15;
+    missRate = 1 - perfectRate - greatRate - goodRate;
+  } else {
+    perfectRate = 0.05 + Math.random() * 0.15;
+    greatRate = 0.15 + Math.random() * 0.2;
+    goodRate = 0.2 + Math.random() * 0.2;
+    missRate = 1 - perfectRate - greatRate - goodRate;
+  }
+
+  const perfect = Math.floor(total * perfectRate);
+  const great = Math.floor(total * greatRate);
+  const good = Math.floor(total * goodRate);
+  const miss = total - perfect - great - good;
+
+  return { perfect, great, good, miss, total };
+};
+
+const generateRandomDate = (start: Date, end: Date): Date => {
+  return new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()));
+};
+
+const generateHistoryRecord = (
+  id: string,
+  userId: string,
+  levelSource: { id: string; title: string; artist: string; coverImage: string; difficulty: string; genre: string },
+  isDeleted: boolean,
+  date: Date
+): GameHistoryRecord => {
+  const { perfect, great, good, miss, total } = generateHitCount(levelSource.difficulty);
+  const weightedScore = perfect * 100 + great * 80 + good * 50;
+  const maxScore = total * 100;
+  const accuracy = total > 0 ? (weightedScore / maxScore) * 100 : 0;
+  const maxCombo = Math.floor((perfect + great) * (0.5 + Math.random() * 0.5));
+  const baseScore = perfect * 300 + great * 200 + good * 100;
+  const comboBonus = maxCombo * 10;
+
+  return {
+    id,
+    userId,
+    levelId: isDeleted ? `deleted-${id}` : levelSource.id,
+    levelSnapshot: {
+      title: levelSource.title,
+      artist: levelSource.artist,
+      coverImage: levelSource.coverImage,
+      difficulty: levelSource.difficulty as GameHistoryRecord['levelSnapshot']['difficulty'],
+      genre: levelSource.genre as GameHistoryRecord['levelSnapshot']['genre'],
+    },
+    isLevelDeleted: isDeleted,
+    score: baseScore + comboBonus,
+    accuracy,
+    maxCombo,
+    rank: generateRank(accuracy),
+    hitCount: { perfect, great, good, miss },
+    playedAt: date,
+  };
+};
+
+export const generateMockGameHistory = (userId: string, count: number = 85): GameHistoryRecord[] => {
+  const records: GameHistoryRecord[] = [];
+  const now = new Date('2024-06-20');
+  const startDate = new Date('2024-01-15');
+
+  for (let i = 0; i < count; i++) {
+    const isDeleted = Math.random() < 0.12;
+    let levelSource;
+
+    if (isDeleted) {
+      const deletedLevel = deletedLevels[Math.floor(Math.random() * deletedLevels.length)];
+      levelSource = { id: '', ...deletedLevel };
+    } else {
+      const level = mockLevels[Math.floor(Math.random() * mockLevels.length)];
+      levelSource = {
+        id: level.id,
+        title: level.title,
+        artist: level.song.artist,
+        coverImage: level.coverImage,
+        difficulty: level.difficulty,
+        genre: level.genre,
+      };
+    }
+
+    const date = generateRandomDate(startDate, now);
+    records.push(
+      generateHistoryRecord(`history-${String(i + 1).padStart(4, '0')}`, userId, levelSource, isDeleted, date)
+    );
+  }
+
+  return records.sort((a, b) => b.playedAt.getTime() - a.playedAt.getTime());
+};
+
+export const mockGameHistory: GameHistoryRecord[] = generateMockGameHistory(mockUser.id);
